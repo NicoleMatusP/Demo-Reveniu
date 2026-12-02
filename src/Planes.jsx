@@ -70,7 +70,7 @@ const initialPlan = () => ({
 });
 
 export default function Planes() {
-  const [screen, setScreen] = useState('inicio');
+  const [screen, setScreen] = useState(() => { startSession('Demo', 'planes'); return 'catalogo'; });
   const [plans, setPlans] = useState(PLANES0);
   const [p, setP] = useState(initialPlan);
   const [idx, setIdx] = useState(0);
@@ -86,7 +86,6 @@ export default function Planes() {
 
   const go = (s) => setScreen(s);
 
-  if (screen === 'inicio') return <InicioPrueba onStart={(code) => { startSession(code, 'planes'); go('catalogo'); }} />;
   if (screen === 'catalogo') return (
     <Catalogo plans={plans} setPlans={setPlans} nuevoId={nuevoId}
       tarea={nuevoId ? TAREAS.catalogo : TAREAS.plan}
@@ -489,7 +488,7 @@ function Modal({ title, sub, children, onClose, primary, onPrimary, disabled, da
     <div className="edit-veil" style={{ position: 'fixed', zIndex: 70 }} onClick={onClose}>
       <div className="edit-card pop" style={{ width: xwide ? 'min(1000px,100%)' : wide ? 'min(620px,100%)' : 'min(500px,100%)' }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
         <div className="modal-head">
-          <h2 className="t-m">{title}</h2>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}><h2 className="t-m" style={{ flex: 1 }}>{title}</h2><button className="icon-btn" aria-label="Cerrar" onClick={onClose}><X size={18} /></button></div>
           {sub && <p className="t-small">{sub}</p>}
           {head}
         </div>
@@ -903,7 +902,7 @@ function Catalogo({ plans, setPlans, nuevoId, tarea, onNewPlan, onTaskDone }) {
         );
       })()}
       {toast && <div className="toast pop" style={{ display: 'flex', gap: 14, alignItems: 'center' }}><Check size={16} />{toast.t}{toast.undo && <button style={{ color: '#ffb59c', fontWeight: 600 }} onClick={() => { toast.undo(); setToast(null); }}>Deshacer</button>}</div>}
-      {tarea && !done && (
+      {false && tarea && !done && (
         <div className={`tarea${tareaOpen ? '' : ' min'}`} onClick={(e) => e.stopPropagation()}>
           <button className="tarea-head" onClick={() => { setTareaOpen(!tareaOpen); track('tarea_ver'); }}><span className="t-caps" style={{ opacity: .7 }}>Tarea {tarea.n} de 2</span><ChevronDown size={16} style={{ transform: tareaOpen ? 'none' : 'rotate(180deg)' }} /></button>
           {tareaOpen && <><div className="t-label" style={{ fontSize: 15 }}>{tarea.t}</div><div style={{ fontSize: 13, opacity: .8, lineHeight: 1.45 }}>{tarea.d}</div></>}
@@ -925,11 +924,12 @@ function FinPrueba() {
     <div className="stage" style={{ background: 'var(--lienzo)' }}>
       <div className="center-card fade-in">
         <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--ok-fondo)', display: 'grid', placeItems: 'center' }}><Check color="var(--ok-texto)" size={30} /></div>
-        <h1 className="t-l">Gracias, terminaste la prueba</h1>
-        <p className="t-body">Guardamos los tiempos en este navegador.</p>
-        <a className="btn btn-primary btn-block" href="#moderador">Ver resultados</a>
-        <a className="t-small" href="#" onClick={() => setTimeout(() => location.reload())} style={{ color: 'var(--texto-2)' }}>Elegir otro flujo</a>
+        <h1 className="t-l">Fin del flujo</h1>
+        <p className="t-body">Recorriste todas las pantallas de productos y planes.</p>
+        <a className="btn btn-primary btn-block" href="#" onClick={() => setTimeout(() => location.reload())}>Volver al inicio de la demo</a>
       </div>
     </div>
   );
 }
+
+export { Modal, Seg, Switch, Pills, Panel };

@@ -8,15 +8,22 @@ import Moderador from './Moderador.jsx';
 import { endPhase, enterStep, finishSession, saveAnswers, startPhase, startSession, track } from './metrics.js';
 import Validacion from './Validacion.jsx';
 import Planes from './Planes.jsx';
+import InicioDemo from './AvInicio.jsx';
+import ClientesDemo from './AvClientes.jsx';
+import PortalDemo from './AvPortal.jsx';
+import LinksDemo, { MarcaDemo } from './AvLinks.jsx';
+import CheckoutDemo from './AvCheckout.jsx';
+
+const NUEVAS = { '#inicio2': InicioDemo, '#clientes': ClientesDemo, '#portal': PortalDemo, '#links': LinksDemo, '#marca': MarcaDemo, '#checkout': CheckoutDemo };
 
 const CODE = 'K7Q2M9';
 
 export default function App() {
   const routeOf = () => ({ '#moderador': 'moderador', '#planes': 'planes', '#alta': 'inicio', '#validacion': 'validacion' }[location.hash] || 'menu');
   const [route, setRoute] = useState(routeOf);
-  const [screen, setScreen] = useState('inicio');
-  const [user, setUser] = useState({ nombre: '', apellido: '', correo: '', clave: '' });
-  const [a, setA] = useState(initialAnswers);
+  const [screen, setScreen] = useState(() => { const r = routeOf(); if (r === 'validacion') { startSession('Demo', 'validacion'); return 'validacion'; } if (r === 'inicio') { startSession('Demo'); return 'registro'; } return 'inicio'; });
+  const [user, setUser] = useState(() => (routeOf() === 'validacion' ? DEMO_USER : { nombre: '', apellido: '', correo: '', clave: '' }));
+  const [a, setA] = useState(() => (routeOf() === 'validacion' ? DEMO_A : initialAnswers));
   const [idx, setIdx] = useState(0);
   const [help, setHelp] = useState(false);
   const [review, setReview] = useState(false);
@@ -37,8 +44,7 @@ export default function App() {
 
   if (route === 'moderador') return <Moderador />;
   if (route === 'planes') return <Planes />;
-  if (route === 'menu') return <Menu />;
-  if (route === 'validacion' && screen === 'inicio') return <InicioValidacion onStart={(code) => { startSession(code, 'validacion'); setUser(DEMO_USER); setA(DEMO_A); setScreen('validacion'); }} />;
+  if (route === 'menu') { const N = NUEVAS[location.hash]; return N ? <N /> : <Menu />; }
 
   const go = (s) => setScreen(s);
   const next = () => {
@@ -49,7 +55,6 @@ export default function App() {
   const back = () => { track('atras', STEPS[idx].id); if (idx > 0) setIdx(idx - 1); else go('bienvenida'); };
 
   switch (screen) {
-    case 'inicio': return <Inicio onStart={(code) => { startSession(code); go('registro'); }} />;
     case 'registro': return <Registro user={user} setUser={setUser} onDone={() => go('codigo')} />;
     case 'codigo': return <Codigo email={user.correo} onBack={() => go('registro')} onDone={() => go('bienvenida')} />;
     case 'bienvenida': return <Bienvenida name={user.nombre} onStart={() => { track('inicio_alta'); setIdx(0); go('alta'); }} onLater={() => { track('guardar_y_salir', 'bienvenida'); go('pausa'); }} />;
@@ -102,28 +107,46 @@ export default function App() {
 const DEMO_USER = { nombre: 'Camila', apellido: 'Rojas', correo: 'camila@academiaandes.cl', clave: '' };
 const DEMO_A = { ...initialAnswers, org: 'Academia Andes', industria: 'Educación online', rol: 'Gerencia general o fundador', pais: 'Chile', presencia: 'Tengo sitio web', sitio: 'academiaandes.cl', quien: 'Personas', productos: ['Inglés B2'] };
 
-/* ---------------- Menú: elegir qué flujo probar ---------------- */
-const FLUJOS = [
-  { href: '#alta', n: '1', t: 'Onboarding y personalización', d: 'Registro, código, preguntas del alta, ficha y celebración. Al final puede seguir con la validación.', m: 'Mide: alta (y validación si la hace)', min: 'Unos 5 minutos' },
-  { href: '#validacion', n: '2', t: 'Verificación de empresa', d: 'Parte con una cuenta ya creada: conexión con el SII, documentos, representante legal, cuenta bancaria y empresa aprobada.', m: 'Mide: validación', min: 'Unos 5 minutos' },
-  { href: '#planes', n: '3', t: 'Productos y planes', d: 'Crear un plan completo con reglas por segmento, publicar su link con UTM y archivar en el catálogo.', m: 'Mide: plan, link y catálogo', min: 'Unos 8 minutos' },
+/* ---------------- Inicio de la demo: avances del rediseño ---------------- */
+const GRUPOS = [
+  ['Configurar la cuenta', [
+    ['#alta', 'Onboarding y personalización', 'Registro, código, preguntas del alta, ficha de la empresa y celebración.'],
+    ['#validacion', 'Verificación de empresa', 'SII, documentos, representante legal, cuenta bancaria y empresa aprobada.'],
+  ]],
+  ['Vender', [
+    ['#planes', 'Productos y planes', 'Catálogo, crear un plan con reglas, cambiar precio, elegir clientes y archivar.'],
+    ['#links', 'Links de pago y plantillas de checkout', 'Nuevo link, galería de plantillas con vista previa, marca y compartir (copiar, link corto, QR).'],
+    ['#marca', 'Marca del checkout', 'Color, fondo, tipografía, botón, datos, redes, legal y versiones de campaña con vista previa en vivo.'],
+  ]],
+  ['Cobrar', [
+    ['#inicio2', 'Inicio 2.0', 'Pendientes del día: asignar transferencias, reintentar cobros, saldo, a dónde va tu cobro y agentes.'],
+    ['#clientes', 'Clientes y ficha', 'Columnas editables, ficha con cobros, documentos y conversaciones, pedir comprobante y revisarlo.'],
+  ]],
+  ['Lo que ve el cliente', [
+    ['#checkout', 'Checkout: 15 plantillas y sus estados', 'Paga con tu banco en 6 pasos, transferencia, éxito, error y expirado; carrito, entradas, citas, colegios, B2B, UF, PAC, donaciones y más.'],
+    ['#portal', 'Portal de pagos', 'Pagar por transferencia o subir el comprobante cuando pagó otra persona.'],
+  ]],
 ];
 function Menu() {
+  let n = 0;
   return (
     <div className="stage" style={{ background: 'var(--lienzo)', overflow: 'auto' }}>
-      <div className="menu-flujos fade-in">
+      <div className="menu-flujos av-home fade-in">
         <Logo />
-        <div><h1 className="t-l">¿Qué flujo quieres probar?</h1><p className="t-body" style={{ marginTop: 8 }}>Cada flujo es una prueba aparte: se mide su tiempo por separado y se ve en «Ver resultados».</p></div>
-        <div className="flujos">
-          {FLUJOS.map((f) => (
-            <a key={f.href} className="flujo" href={f.href} onClick={() => setTimeout(() => location.reload())}>
-              <span className="flujo-n">{f.n}</span>
-              <span style={{ flex: 1 }}><span className="t-m" style={{ display: 'block', fontSize: 18 }}>{f.t}</span><span className="t-small" style={{ display: 'block', marginTop: 4 }}>{f.d}</span><span className="t-help" style={{ display: 'block', marginTop: 8 }}>{f.m} · {f.min}</span></span>
-              <ChevronRight size={20} color="var(--texto-2)" />
-            </a>
-          ))}
-        </div>
-        <a className="t-small" href="#moderador" style={{ color: 'var(--texto-2)' }}>Ver resultados de pruebas anteriores</a>
+        <div><span className="tag naranja">Reveniu 2.0 · demo</span><h1 className="t-l" style={{ marginTop: 12 }}>Avances del rediseño</h1><p className="t-body" style={{ marginTop: 8 }}>Cada tarjeta abre un flujo navegable con sus pantallas e interacciones. Puedes volver a esta página en cualquier momento con el botón «Inicio de la demo».</p></div>
+        {GRUPOS.map(([g, items]) => (
+          <section key={g} className="av-col" style={{ gap: 10 }}>
+            <span className="t-caps" style={{ color: 'var(--texto-2)' }}>{g}</span>
+            <div className="av-home-grid">
+              {items.map(([href, t, d]) => { n += 1; return (
+                <a key={href} className="flujo av-home-card" href={href} onClick={() => setTimeout(() => location.reload())}>
+                  <span className="flujo-n">{n}</span>
+                  <span style={{ flex: 1 }}><span className="t-m" style={{ display: 'block', fontSize: 17 }}>{t}</span><span className="t-small" style={{ display: 'block', marginTop: 4 }}>{d}</span></span>
+                  <ChevronRight size={20} color="var(--texto-2)" />
+                </a>); })}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   );
@@ -477,11 +500,10 @@ function Fin() {
     <div className="stage" style={{ background: 'var(--lienzo)' }}>
       <div className="center-card" style={{ textAlign: 'center', alignItems: 'center' }}>
         <div style={{ width: 64, height: 64, borderRadius: '50%', background: 'var(--ok-fondo)', display: 'grid', placeItems: 'center' }}><Check color="var(--ok-texto)" size={30} /></div>
-        <h1 className="t-l">¡Gracias por participar!</h1>
-        <p className="t-body">Terminaste la prueba. Ya puedes avisarle a quien te acompaña.</p>
+        <h1 className="t-l">Fin del flujo</h1>
+        <p className="t-body">Recorriste todas las pantallas de este flujo.</p>
         <div style={{ display: 'flex', gap: 10 }}>
-          <a className="btn btn-secondary" href="#moderador">Ver resultados</a>
-          <a className="btn btn-primary" href="#" onClick={() => setTimeout(() => location.reload())}>Elegir otro flujo</a>
+          <a className="btn btn-primary" href="#" onClick={() => setTimeout(() => location.reload())}>Volver al inicio de la demo</a>
         </div>
       </div>
     </div>
